@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RAFADIGITALID – AI Photo to Video</title>
+<style>
+:root{--bg:#0a0710;--card:#15101f;--line:#2a2140;--tx:#f5f2fb;--mut:#9a90b3;--p:#8b5cf6;--p2:#c084fc;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 70% -10%,#2a1458 0,transparent 60%),var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:#0a0710ee;backdrop-filter:blur(8px);z-index:5}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;letter-spacing:.5px}.logo i{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;font-style:normal;color:#fff}
+.logo b{color:var(--p2)}.badge{font:inherit;font-size:12px;text-align:left;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);cursor:pointer;background:none}
+.badge.ok{color:#a7f3d0;border-color:#14532d}.badge.no{color:#fca5a5;border-color:#7f1d1d}
+main{max-width:1060px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:16px}
+@media(min-width:860px){main{grid-template-columns:1.1fr 1fr;align-items:start}}
+h1{font-size:24px;margin:6px 0 2px;grid-column:1/-1}.sub{color:var(--mut);margin:0 0 4px;grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+h2{font-size:13px;margin:0;color:var(--p2);text-transform:uppercase;letter-spacing:1px}
+.drop{border:2px dashed var(--line);border-radius:14px;min-height:180px;display:grid;place-items:center;text-align:center;color:var(--mut);cursor:pointer;overflow:hidden;background:none;font:inherit;padding:0}
+.drop:hover{border-color:var(--p)}.drop img{max-width:100%;max-height:320px;display:block}
+textarea,select,input[type=url]{width:100%;background:#0d0916;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+textarea{min-height:90px;resize:vertical}label{font-size:13px;color:var(--mut);display:grid;gap:6px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button{flex:1;min-width:64px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0d0916;color:var(--tx);font:inherit;cursor:pointer}
+.seg button.on{background:var(--p);border-color:var(--p);font-weight:700}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{padding:15px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--p),#6d28d9);color:#fff;font:inherit;font-size:16px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.bar{height:10px;border-radius:9px;background:#0d0916;overflow:hidden}.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--p),var(--p2));transition:width .4s}
+.msg{font-size:13px;color:var(--mut)}.err{color:#fca5a5}video{width:100%;border-radius:12px;background:#000;max-height:60vh}
+.dl{display:flex;gap:8px}.dl a,.dl button{flex:1;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--p);color:var(--tx);background:none;text-decoration:none;font:inherit;cursor:pointer}
+.note{font-size:12px;color:var(--mut);border-left:3px solid var(--p);padding-left:10px;margin:0}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;max-width:92vw;width:420px}dialog::backdrop{background:#000a}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="logo"><i>R</i><span>RAFA<b>DIGITAL</b>ID</span></div><button class="badge" id="status">Mengecek backend…</button></header>
+<main>
+<h1>AI Photo to Video</h1><p class="sub">Ubah foto menjadi video pendek dengan AI.</p>
+<section class="card"><h2>1 · Foto</h2>
+<button type="button" class="drop" id="drop" aria-label="Pilih foto dari galeri"><span id="dropHint">Ketuk untuk memilih foto dari galeri<br><small>JPG, PNG, WEBP · maks 10 MB</small></span><img id="photo" alt="Pratinjau foto" hidden></button>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div class="msg err" id="fileError" role="alert" hidden></div>
+<h2>2 · Prompt gerakan</h2>
+<label>Deskripsikan gerakan<textarea id="prompt" maxlength="750" placeholder="Contoh: rambut tertiup angin lembut, senyum tipis, awan bergerak pelan"></textarea></label>
+<h2>3 · Pengaturan</h2>
+<div><label id="durLabel">Durasi</label><div class="seg" id="dur" role="group" aria-labelledby="durLabel"><button data-v="5" class="on" aria-pressed="true">5 detik</button><button data-v="10" aria-pressed="false">10 detik</button></div></div>
+<div><label id="ratioLabel">Rasio video</label><div class="seg" id="ratio" role="group" aria-labelledby="ratioLabel"><button data-v="9:16" class="on" aria-pressed="true">9:16</button><button data-v="16:9" aria-pressed="false">16:9</button><button data-v="1:1" aria-pressed="false">1:1</button></div></div>
+<div class="row"><label>Gerakan kamera<select id="cam"><option value="static">Diam</option><option value="zoom_in" selected>Zoom in</option><option value="zoom_out">Zoom out</option><option value="pan_left">Geser kiri</option><option value="pan_right">Geser kanan</option><option value="tilt_up">Miring ke atas</option><option value="orbit">Orbit</option></select></label>
+<label>Gerakan karakter<select id="chr"><option value="subtle" selected>Halus</option><option value="none">Tanpa gerakan</option><option value="smile">Tersenyum</option><option value="head_turn">Menoleh</option><option value="walk">Berjalan</option><option value="dynamic">Dinamis</option></select></label></div>
+<label><span>Intensitas gerakan: <span id="intV">50</span>%</span><input type="range" id="int" min="10" max="100" value="50"></label>
+<button class="go" id="go" disabled>GENERATE VIDEO</button>
+<div class="msg">Pilih foto dan tulis prompt untuk mengaktifkan tombol.</div></section>
+<section class="card"><h2>Hasil</h2>
+<div id="idle" class="msg">Video hasil akan tampil di sini.</div>
+<div id="prog" hidden><div class="bar" aria-hidden="true"><div id="fill"></div></div><div class="msg" id="ptxt" role="status">Menunggu…</div></div>
+<div id="res" hidden><video id="vid" controls playsinline loop></video><div class="dl"><button id="dlb">Download MP4</button><a id="open" target="_blank" rel="noopener noreferrer">Buka video</a></div></div>
+<div class="msg err" id="err" role="alert" hidden></div>
+<p class="note">Foto dan prompt dikirim ke layanan AI saat menekan Generate. Unduh hasil sebelum tautan video kedaluwarsa.</p></section>
+</main>
+<dialog id="dlg" aria-labelledby="dlgTitle"><h2 id="dlgTitle">Koneksi Backend</h2><p class="msg">Kosongkan URL untuk memakai backend situs ini. Kunci API video hanya disimpan di server.</p>
+<form id="connection"><label>URL backend<input type="url" id="api" placeholder="https://api.domainanda.com" autocomplete="off"></label>
+<p class="msg err" id="apiError" role="alert" hidden></p><br>
+<div class="dl"><button type="submit">Simpan &amp; cek</button><button type="button" id="close">Tutup</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id);let API="",file=null,dur="5",ratio="9:16",photoUrl="",videoUrl="",busy=false;
+const maxUploadBytes=3*1048576;
+try{API=localStorage.getItem("rdid_api")||""}catch(e){}
+function setStatus(endpoint,message,style=""){if(endpoint===API){$("status").textContent=message;$("status").className="badge "+style}}
+async function check(endpoint=API){
+ setStatus(endpoint,"Mengecek backend…");
+ try{const response=await fetch(endpoint+"/api/health",{signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error();
+  const health=await response.json();const ready=Boolean(health.provider);
+  setStatus(endpoint,ready?"Backend terhubung":"Backend aktif, API video belum diatur",ready?"ok":"no");return ready}
+ catch{setStatus(endpoint,"Backend tidak terjangkau","no");return false}}
+function upd(){$("go").disabled=busy||!(file&&$("prompt").value.trim().length>2)}
+$("status").onclick=()=>{$("api").value=API;$("apiError").hidden=true;$("dlg").showModal()};$("close").onclick=()=>$("dlg").close();
+$("connection").onsubmit=event=>{
+ event.preventDefault();const value=$("api").value.trim();
+ if(value){try{const url=new URL(value);
+  const local=["localhost","127.0.0.1","[::1]"].includes(url.hostname);
+  if((url.protocol!=="https:"&&!(url.protocol==="http:"&&local))||url.username||url.password||url.search||url.hash)throw new Error();
+  API=url.href.replace(/\/+$/,"");
+ }catch{$("apiError").textContent="Gunakan URL HTTPS tanpa login, parameter, atau fragmen (HTTP hanya untuk localhost).";$("apiError").hidden=false;return}}
+ else API="";
+ try{localStorage.setItem("rdid_api",API)}catch{}
+ $("dlg").close();check();
+};
+$("drop").onclick=()=>$("file").click();
+$("file").onchange=event=>{const selected=event.target.files[0];if(!selected)return;
+ event.target.value="";
+ const problem=!["image/jpeg","image/png","image/webp"].includes(selected.type)?"Pilih foto berformat JPG, PNG, atau WEBP.":selected.size===0?"Foto yang dipilih kosong.":selected.size>10*1048576?"Ukuran foto maksimal 10 MB.":"";
+ $("fileError").textContent=problem;$("fileError").hidden=!problem;if(problem)return;
+ if(photoUrl)URL.revokeObjectURL(photoUrl);
+ file=selected;photoUrl=URL.createObjectURL(file);$("photo").src=photoUrl;$("photo").hidden=false;$("dropHint").hidden=true;upd()};
+$("prompt").oninput=upd;$("int").oninput=e=>$("intV").textContent=e.target.value;
+function seg(id,select){$(id).onclick=event=>{const button=event.target.closest("button");if(!button)return;
+ for(const option of $(id).children){option.classList.toggle("on",option===button);option.setAttribute("aria-pressed",option===button)}
+ select(button.dataset.v)}}
+seg("dur",v=>dur=v);seg("ratio",v=>ratio=v);
+function showErr(message){$("err").textContent=message;$("err").hidden=false}
+async function prepareImage(image){
+ if(image.size<=maxUploadBytes)return image;
+ const bitmap=await createImageBitmap(image);
+ try{
+  const canvas=document.createElement("canvas"),context=canvas.getContext("2d");
+  for(const maxSide of [2048,1600,1280]){
+   const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   context.fillStyle="#fff";context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.86));
+   if(blob&&blob.size<=maxUploadBytes)return new File([blob],"foto.jpg",{type:"image/jpeg"});
+  }
+  throw new Error();
+ }finally{bitmap.close()}
+}
+async function responseError(response,fallback){
+ if(response.status===429)return "Batas permintaan tercapai. Coba lagi nanti.";
+ if(!response.ok){
+  const data=await response.json().catch(()=>null);
+  return typeof data?.error==="string"?data.error:fallback;
+ }
+ return fallback;
+}
+$("go").onclick=async()=>{
+ const endpoint=API;
+ const selected=file,data=new FormData();data.append("prompt",$("prompt").value.trim());data.append("duration",dur);data.append("ratio",ratio);
+ data.append("camera",$("cam").value);data.append("character",$("chr").value);data.append("intensity",$("int").value);
+ busy=true;upd();$("status").disabled=true;$("err").hidden=true;$("res").hidden=true;$("idle").hidden=true;$("vid").pause();
+ videoUrl="";$("vid").removeAttribute("src");$("vid").load();
+ $("prog").hidden=false;$("fill").style.width="4%";$("ptxt").textContent="Mengecek backend…";
+ let error="Backend belum siap. Periksa status koneksi dan konfigurasi layanan video.";
+ try{
+  if(!(await check(endpoint)))throw new Error();
+  error="Foto tidak dapat disiapkan. Coba pilih foto lain.";$("ptxt").textContent="Menyiapkan foto…";
+  data.append("image",endpoint?selected:await prepareImage(selected));
+  error="Gagal mengunggah foto atau memulai pembuatan video.";$("ptxt").textContent="Mengunggah foto…";
+  const response=await fetch(endpoint+"/api/generate",{method:"POST",body:data,signal:AbortSignal.timeout(45000)});
+  if(!response.ok){showErr(await responseError(response,error));return}
+  const job=await response.json();if(typeof job.jobId!=="string"||!job.jobId)throw new Error();
+  error="Gagal membaca hasil dari backend.";videoUrl=await poll(endpoint,job.jobId);if(!videoUrl)return;
+  $("vid").src=videoUrl;$("open").href=videoUrl;$("res").hidden=false;
+ }catch{showErr(error)}finally{busy=false;$("prog").hidden=true;$("status").disabled=false;upd()}
+};
+async function poll(endpoint,jobId){
+ const deadline=Date.now()+10*60*1000;
+ $("fill").style.width="8%";$("ptxt").textContent="Menunggu layanan AI…";
+ while(Date.now()<deadline){
+  await new Promise(resolve=>setTimeout(resolve,5000+Math.random()*1000));
+  const response=await fetch(endpoint+"/api/jobs/"+encodeURIComponent(jobId),{signal:AbortSignal.timeout(20000)});
+  if(response.status===429){$("ptxt").textContent="Layanan sibuk. Menunggu untuk mengecek lagi…";continue}
+  if(!response.ok){showErr(await responseError(response,"Gagal membaca hasil dari backend."));return null}
+  const job=await response.json();
+  if(job.status==="failed"){showErr(job.error||"Layanan AI gagal membuat video. Coba lagi atau periksa backend.");return null}
+  if(job.status==="done"){
+   if(!job.videoUrl)throw new Error();const url=new URL(job.videoUrl,(endpoint||location.origin)+"/");
+   if(!["https:","http:"].includes(url.protocol))throw new Error();return url.href;
+  }
+  const progress=typeof job.progress==="number"?Math.min(99,Math.max(0,job.progress)):null;
+  $("fill").style.width=Math.max(8,progress??(job.status==="queued"?8:15))+"%";
+  $("ptxt").textContent=job.status==="queued"?"Menunggu antrean layanan AI…":`Memproses video AI…${progress===null?"":" "+progress+"%"}`;
+ }
+ showErr("Waktu tunggu habis. Periksa proses pada backend sebelum mencoba lagi.");return null;
+}
+$("vid").onerror=()=>{if(videoUrl&&!$("res").hidden)showErr("Video tidak dapat diputar. Coba unduh hasil atau buat ulang jika tautan kedaluwarsa.")};
+$("dlb").onclick=async()=>{
+ const download=$("dlb");download.disabled=true;$("err").hidden=true;
+ const fallback="Unduhan langsung tidak tersedia. Gunakan Buka video untuk membuka hasilnya.";
+ try{const response=await fetch(videoUrl,{signal:AbortSignal.timeout(60000)});
+  if(!response.ok){showErr(await responseError(response,fallback));return}
+  const href=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=href;link.download="rafadigitalid-video.mp4";link.click();setTimeout(()=>URL.revokeObjectURL(href),10000);
+ }catch{showErr(fallback)}
+ finally{download.disabled=false}
+};
+check();
+</script></body></html>
